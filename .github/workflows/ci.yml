@@ -5,32 +5,11 @@ on:
     branches: [ main, develop ]
     tags: [ 'v*.*.*' ]
   workflow_dispatch:
-    inputs:
-      runner:
-        description: 'Runner mode (auto: GitHub-hosted first, fallback to self-hosted)'
-        required: false
-        default: 'auto'
-        type: choice
-        options:
-          - auto
-          - ubuntu-latest
-          - self-hosted
 
 jobs:
-  select-runner:
-    name: Select Runner (GitHub-Hosted -> Self-Hosted Fallback)
-    if: ${{ inputs.runner == 'ubuntu-latest' || (vars.USE_SELF_HOSTED_RUNNER != 'true' && inputs.runner != 'self-hosted') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Confirm GitHub-hosted runner availability
-        run: echo "GitHub-hosted runner available."
-
   build-macos:
     name: Build macOS Application
-    needs: [select-runner]
-    if: ${{ always() && !cancelled() }}
-    runs-on: ${{ fromJSON(needs.select-runner.result == 'success' && '["macos-latest"]' || '["self-hosted", "macOS"]') }}
+    runs-on: [self-hosted, macOS]
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -73,9 +52,7 @@ jobs:
 
   generate-docs:
     name: Generate and Commit Documentation
-    needs: [select-runner]
-    if: ${{ always() && !cancelled() }}
-    runs-on: ${{ fromJSON(needs.select-runner.result == 'success' && '["ubuntu-latest"]' || '["self-hosted", "linux"]') }}
+    runs-on: [self-hosted, linux]
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -106,9 +83,9 @@ jobs:
 
   create-release:
     name: Create Named Release
-    needs: [select-runner, build-macos]
-    if: ${{ always() && !cancelled() && needs.build-macos.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) }}
-    runs-on: ${{ fromJSON(needs.select-runner.result == 'success' && '["ubuntu-latest"]' || '["self-hosted", "linux"]') }}
+    runs-on: [self-hosted, linux]
+    needs: [build-macos]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
