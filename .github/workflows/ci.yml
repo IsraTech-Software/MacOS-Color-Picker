@@ -52,7 +52,7 @@ jobs:
 
   generate-docs:
     name: Generate and Commit Documentation
-    runs-on: [self-hosted, linux]
+    runs-on: self-hosted
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -83,7 +83,7 @@ jobs:
 
   create-release:
     name: Create Named Release
-    runs-on: [self-hosted, linux]
+    runs-on: self-hosted
     needs: [build-macos]
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     steps:
